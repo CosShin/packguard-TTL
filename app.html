@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PackGuard">
+<link rel="apple-touch-icon" href="icon.png">
+<title>PackGuard</title>
+<style>
+  :root { --accent: #2453D6; --bg: #F4F5F7; --ink: #12161C; --muted: #6B7280; --border: #E3E6EB; --danger: #C0392B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 0 16px; }
+  header img { height: 32px; }
+  header b { font-size: 22px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button, .btn { appearance: none; border: 0; border-radius: 12px; min-height: 48px; padding: 0 16px; font: 600 16px/1 inherit; cursor: pointer;
+    background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  button.soft, .btn.soft { background: #E8EEFD; color: #1A3FA8; }
+  button.ghost { background: transparent; color: var(--accent); min-height: 36px; padding: 0 8px; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text] { flex: 1; min-width: 0; height: 48px; border: 1.5px solid #C9CED6; border-radius: 12px; padding: 0 14px; font: 18px inherit; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #1E2633; border: 3px solid var(--accent); }
+  .tile.off { border-color: transparent; opacity: .45; }
+  .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile label { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; }
+  .tile.off label { background: rgba(0,0,0,.55); }
+  .tile input { display: none; }
+  .tile .err { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(192,57,43,.9); color: #fff; font-size: 11px; padding: 2px 4px; }
+  .capture { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .capture .wide { grid-column: span 2; }
+  .file-btn input { display: none; }
+  #status { min-height: 22px; font-size: 14px; margin-top: 8px; }
+  #status.error { color: var(--danger); }
+  progress { width: 100%; height: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="ttl-logo.png" alt="TTL"><b>PackGuard</b></header>
+
+  <section id="signin" class="card">
+    <p>Quay video &amp; chụp ảnh đóng hàng, lưu thẳng lên Google Drive.</p>
+    <button id="btnSignIn" style="width:100%">Đăng nhập bằng Google</button>
+    <p class="muted">Lần đầu Google có thể báo "chưa xác minh": bấm <b>Nâng cao → Truy cập PackGuard</b>, rồi cho phép quyền Google Drive.</p>
+  </section>
+
+  <section id="account" class="card" hidden>
+    <div class="row"><div style="flex:1;min-width:0"><b id="who"></b><div id="where" class="muted"></div></div>
+      <button id="btnSignOut" class="ghost">Đăng xuất</button></div>
+  </section>
+
+  <section id="pickOrder" class="card" hidden>
+    <b>Nhập mã đơn hàng</b>
+    <div class="row" style="margin-top:10px">
+      <input id="orderInput" type="text" placeholder="Ví dụ: DH20261119001" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
+    </div>
+    <button id="btnStart" style="width:100%;margin-top:10px">Bắt đầu đóng hàng</button>
+  </section>
+
+  <section id="order" class="card" hidden>
+    <div class="row"><b style="flex:1">Đơn: <span id="orderName"></span></b><button id="btnChangeOrder" class="ghost">Đổi đơn</button></div>
+    <div class="capture" style="margin-top:12px">
+      <label class="btn file-btn">🎥 Quay video<input id="inVideo" type="file" accept="video/*" capture="environment"></label>
+      <label class="btn file-btn">📷 Chụp ảnh<input id="inPhoto" type="file" accept="image/*" capture="environment"></label>
+      <label class="btn soft file-btn wide">🖼️ Chọn từ thư viện Ảnh<input id="inLibrary" type="file" accept="image/*,video/*" multiple></label>
+    </div>
+    <p class="muted">Video quay trong trang này <b>không lưu vào thư viện Ảnh</b>: đừng tắt Safari trước khi tải lên xong. Chạm vào ô tick để bỏ chọn tệp không cần.</p>
+    <div id="grid" class="grid"></div>
+    <button id="btnUpload" style="width:100%" disabled>Tải lên 0 tệp</button>
+    <progress id="bar" max="1" value="0" hidden></progress>
+    <div id="status"></div>
+  </section>
+</main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
